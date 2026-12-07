@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.ACCEPTED) public Map<String,String> supprimer(@PathVariable String id) {
      commands.send(new Supprimer(id)).orTimeout(10,TimeUnit.SECONDS).join(); return Map.of("id",id);
    }
-   @GetMapping public List<Vue> lister() {return queries.query(new Lister(),ResponseTypes.multipleInstancesOf(Vue.class)).orTimeout(10,TimeUnit.SECONDS).join();}
+   @GetMapping public List<Vue> lister() {return queries.query(new Lister(),ResponseTypes.instanceOf(ListeVues.class)).orTimeout(10,TimeUnit.SECONDS).join().elements();}
    @GetMapping("/{id}") public ResponseEntity<Vue> lire(@PathVariable String id) {return ResponseEntity.ofNullable(queries.query(new ParId(id),ResponseTypes.instanceOf(Vue.class)).orTimeout(10,TimeUnit.SECONDS).join());}
 
  }
