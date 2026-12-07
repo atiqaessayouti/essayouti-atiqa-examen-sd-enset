@@ -1,0 +1,112 @@
+﻿
+services:
+  axonserver:
+    image: axoniq/axonserver:2024.2.4
+    hostname: axonserver
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_NAME: "axonserver"
+      AXONIQ_AXONSERVER_HOSTNAME: "axonserver"
+      AXONIQ_AXONSERVER_INTERNAL_HOSTNAME: "axonserver"
+    ports:
+      - "127.0.0.1:8024:8024"
+    volumes:
+      - axon-data-v2:/axonserver/data
+      - axon-events-v2:/axonserver/events
+      - axon-config-v2:/axonserver/config
+
+  config-service:
+    build: {context: ., dockerfile: config-service/Dockerfile}
+    ports: ["127.0.0.1:8888:8888"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  discovery-service:
+    build: {context: ., dockerfile: discovery-service/Dockerfile}
+    ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  beneficiaire-service:
+    build: {context: ., dockerfile: beneficiaire-service/Dockerfile}
+    environment: &business-env
+      CONFIG_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      AXON_SERVER: axonserver:8124
+    depends_on: &business-deps
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      axonserver: {condition: service_started}
+    volumes: ["beneficiaire-data:/app/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  virement-service:
+    build: {context: ., dockerfile: virement-service/Dockerfile}
+    environment: *business-env
+    depends_on: *business-deps
+    volumes: ["virement-data:/app/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  chat-bot-service:
+    build: {context: ., dockerfile: chat-bot-service/Dockerfile}
+    environment:
+      CONFIG_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      BENEFICIAIRE_URL: http://beneficiaire-service:8081
+      VIREMENT_URL: http://virement-service:8082
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-non-configuree}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      beneficiaire-service: {condition: service_healthy}
+      virement-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  gateway-service:
+    build: {context: ., dockerfile: gateway-service/Dockerfile}
+    environment:
+      CONFIG_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      chat-bot-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  frontend:
+    build: {context: ./frontend}
+    ports: ["127.0.0.1:3000:80"]
+    depends_on:
+      gateway-service: {condition: service_healthy}
+
+volumes:
+  axon-data-v2:
+  axon-events-v2:
+  axon-config-v2:
+  beneficiaire-data:
+  virement-data:
+
