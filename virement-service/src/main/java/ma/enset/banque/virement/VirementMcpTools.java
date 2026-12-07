@@ -15,7 +15,7 @@ import org.springframework.ai.tool.annotation.Tool;
    private final QueryGateway queries;
    public VirementMcpTools(QueryGateway queries) {this.queries=queries;}
    @Tool(name="lister_virements",description="Consulter la liste des virements (lecture seule)")
-   public List<Vue> lister() {return queries.query(new Lister(),ResponseTypes.multipleInstancesOf(Vue.class)).orTimeout(10,TimeUnit.SECONDS).join();}
+   public List<Vue> lister() {return queries.query(new Lister(),ResponseTypes.instanceOf(ListeVues.class)).orTimeout(10,TimeUnit.SECONDS).join().elements();}
    @Tool(name="lire_virement",description="Consulter un virement par son identifiant (lecture seule)")
    public Vue lire(@ToolParam(description="Identifiant du virement") String id) {return queries.query(new ParId(id),ResponseTypes.instanceOf(Vue.class)).orTimeout(10,TimeUnit.SECONDS).join();}
    @Configuration static class Config {
