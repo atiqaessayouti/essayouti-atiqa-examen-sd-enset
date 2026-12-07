@@ -1,4 +1,4 @@
-﻿
+
 services:
   axonserver:
     image: axoniq/axonserver:2024.2.4
@@ -69,7 +69,10 @@ services:
       BENEFICIAIRE_URL: http://beneficiaire-service:8081
       VIREMENT_URL: http://virement-service:8082
       OPENAI_API_KEY: ${OPENAI_API_KEY:-non-configuree}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_MODEL: ${OPENAI_MODEL:-openai/gpt-oss-20b}
+      SPRING_AI_OPENAI_BASE_URL: https://api.groq.com/openai
+      SPRING_AI_OPENAI_CHAT_BASE_URL: https://api.groq.com/openai
+      SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL: ${OPENAI_MODEL:-openai/gpt-oss-20b}
     depends_on:
       config-service: {condition: service_healthy}
       discovery-service: {condition: service_healthy}
