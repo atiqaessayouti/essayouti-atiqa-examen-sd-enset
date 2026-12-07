@@ -11,6 +11,6 @@ import org.springframework.stereotype.Component;
    public VirementProjection(VirementRepository repo) { this.repo=repo; }
    @EventHandler public void on(Cree e) { repo.save(new VirementEntity(e)); }
    @EventHandler public void on(EtatChange e) { var entity=repo.findById(e.id()).orElseThrow(); entity.etat=e.etat(); repo.save(entity); }
-   @QueryHandler public List<Vue> handle(Lister q) { return repo.findAll().stream().map(VirementEntity::vue).toList(); }
+   @QueryHandler public ListeVues handle(Lister q) { return new ListeVues(repo.findAll().stream().map(VirementEntity::vue).toList()); }
    @QueryHandler public Vue handle(ParId q) { return repo.findById(q.id()).map(VirementEntity::vue).orElse(null); }
  }
